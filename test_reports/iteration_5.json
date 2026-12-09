@@ -1,0 +1,42 @@
+{
+  "summary": "Account deletion feature verified end-to-end. Backend: DELETE /api/account tested with 4 new pytest cases in /app/backend/tests/test_account_deletion.py — all pass (no-auth=401, bad-token=401, happy path deletes users+profiles+meals+ALL user_sessions and same token now returns 401 on /auth/me, second DELETE call with same token now 401). Full backend suite 42/42 passing (previous 38 + 4 new). Frontend (mobile 390x844, seeded user via /app/backend/tests/seed_ui_user.py + localStorage.macrotrack_session_token): (1) /(tabs)/profile mounts with testID profile-screen; (2) 'Supprimer mon compte' button (testID profile-delete-account) is at the bottom of the ScrollView and after scrolling it sits well above the fixed Save bottom bar (delete y=570, save-bar y=706, ~160px paddingBottom works correctly); (3) tapping it opens testID delete-modal with cancel+confirm buttons; (4) delete-cancel closes the modal (visible=false after); (5) delete-confirm triggers DELETE /api/account, clears the token (localStorage.macrotrack_session_token=null), and redirects to /login where the 'Continuer avec Google' screen renders; (6) MongoDB verification after delete: users=0, profiles=0, user_sessions=0, meals=0 for the deleted user_id. Regression: profile-save with modified age=33 persisted in DB (verified via direct mongo query), profile-signout clears token and redirects to /login. No deprecated expo packages, no SafeAreaView issues, no React Native red screens. Note: initial attempt to scroll with window.scrollTo had no effect because RN-web ScrollView uses an inner overflow:auto div; this is a test-harness quirk, not a UX issue — real users scroll the ScrollView normally and the button is reachable.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_account_deletion.py",
+    "/app/backend/tests/test_auth.py",
+    "/app/backend/tests/test_apple_auth.py",
+    "/app/backend/tests/test_onboarding.py",
+    "/app/backend/tests/seed_ui_user.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "backend/server.py:359-366 DELETE /api/account correctly deletes meals, profiles, ALL user_sessions for the user, then the user doc — order ensures no dangling data.",
+    "frontend/src/auth.tsx:186-192 deleteAccount awaits api.deleteAccount() then clears tokenStore + in-memory token + user + profile — _layout.tsx auth guard then redirects to /login on next render.",
+    "frontend/app/(tabs)/profile.tsx:112 ScrollView uses paddingBottom:160 which is enough clearance above the ~74px absolute bottomBar; delete button at marginTop:spacing.xl is correctly reachable above the Save bar.",
+    "No premium gating leftovers; profile.tsx has 1 delete button + 1 modal + 1 save button with proper testIDs."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_account_deletion.py (new, 4 tests)",
+    "/app/test_reports/iteration_5.json",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "success_rate": {
+    "backend": "100% (42/42)",
+    "frontend": "100% on all 5 scenarios: delete button visible, modal opens, cancel closes, confirm deletes + redirects, regression (save+signout)"
+  },
+  "seed_data_creation": "Seeded two TEST_ui_* users via /app/backend/tests/seed_ui_user.py (one for the delete-flow run, one for the save+signout regression run). All TEST_ prefixed data cleaned up afterwards (users=1 deleted, profiles=1 deleted, sessions=0, meals=0 — the delete-flow user was already removed by the feature itself).",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "To test authenticated UI: run /app/backend/tests/seed_ui_user.py, copy the TOKEN, then localStorage.setItem('macrotrack_session_token', '<token>') on the web preview before navigating to /(tabs). The delete-account flow is: profile-delete-account → delete-modal → {delete-cancel | delete-confirm}. Note that RN-web ScrollView does not scroll with window.scrollTo; use element.scrollIntoView() or set scrollTop on the inner overflow:auto div.",
+  "rca_of_issue": "N/A — account deletion feature works correctly end-to-end."
+}

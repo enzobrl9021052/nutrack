@@ -1,0 +1,38 @@
+{
+  "summary": "Backend regression + onboarding coverage complete. 28/28 pytest tests pass (24 existing auth tests + 4 new onboarding tests in /app/backend/tests/test_onboarding.py). New tests verify: (1) fresh-user profile GET returns name=null & onboarded=false defaults, (2) PUT persists name & onboarded=true and subsequent GET reflects them, (3) full onboarding payload (female/28/165/60/active/lose) returns exactly target_kcal=1895, target_protein=142, target_carbs=190, target_fat=63 as required, (4) isolated onboarded flag update does not wipe name. Frontend static inspection confirmed: /app/frontend/app/onboarding.tsx exists with all required testIDs (onboarding-screen, onb-name-input, onb-sex-male/female, onb-age-input, onb-height-input, onb-weight-input, onb-activity-{key}, onb-goal-{key}, onb-summary, onboarding-next, onboarding-finish, onboarding-back); /app/frontend/app/(tabs)/index.tsx line 85 renders <Text testID='home-greeting'>Bonjour, {profile?.name || 'toi'}</Text>; /app/frontend/app/(tabs)/profile.tsx line 135 has TextInput with testID='profile-name-input' bound to profile.name. AuthGate in /app/frontend/app/_layout.tsx correctly redirects unauth users to /login (including on /onboarding) and authenticated non-onboarded users to /onboarding.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_onboarding.py",
+    "/app/backend/tests/test_auth.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Profile & ProfileUpdate models now include name (Optional[str], default None) and onboarded (bool, default False) — matches spec.",
+    "compute_targets uses Mifflin-St Jeor + activity factor + goal delta; verified numerically for female/28/165/60/active/lose = 1895 kcal, 142 P, 190 C, 63 F.",
+    "AuthGate in _layout.tsx correctly gates /onboarding by both auth state AND profile.onboarded flag; waits for profile to load before deciding.",
+    "PUT /api/profile uses update.dict(exclude_unset=True) so partial updates (e.g. only onboarded) don't wipe other fields — validated by test_onboarded_flag_isolated_update.",
+    "All MongoDB queries use projection {'_id': 0} to avoid ObjectId serialization issues."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_onboarding.py (new)"
+  ],
+  "success_rate": {
+    "backend": "100% (28/28)",
+    "frontend": "N/A (static inspection only — Google OAuth cannot be automated headless)"
+  },
+  "seed_data_creation": "Each test creates its own TEST_-prefixed user + user_session directly in MongoDB and cleans up in finally block. No residual test data.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run all backend tests with: pytest /app/backend/tests/ -v --junitxml=/app/test_reports/pytest/pytest_results.xml. Auth cannot be automated end-to-end via Google OAuth; use _make_user() helper to mint synthetic users + sessions in MongoDB. Onboarding target formula: female uses BMR = 10*w + 6.25*h - 5*a - 161, male +5 instead of -161; multiply by activity factor {sedentary:1.2, light:1.375, moderate:1.55, active:1.725, very_active:1.9}; apply goal delta (-400/0/+400); macros = 30% protein /4, 40% carbs /4, 30% fat /9, all rounded.",
+  "rca_of_issue": "N/A — no bugs found. New profile fields (name, onboarded), computed targets, and auth-gated onboarding flow all working correctly."
+}

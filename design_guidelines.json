@@ -1,0 +1,160 @@
+{
+  "app_name": "MacroTrack",
+  "personality": "1 iOS-Native Clean",
+  "personality_one_liner": "Une expérience de suivi minimaliste, moderne et fiable où vos données nutritionnelles sont au centre de l'attention.",
+  "color": {
+    "surface": "#F9F9F8",
+    "onSurface": "#1C1C1E",
+    "surfaceSecondary": "#FFFFFF",
+    "onSurfaceSecondary": "#1C1C1E",
+    "surfaceTertiary": "#F0F0EE",
+    "onSurfaceTertiary": "#1C1C1E",
+    "surfaceInverse": "#1C1C1E",
+    "onSurfaceInverse": "#FFFFFF",
+    "brand": "#3A4036",
+    "brandPrimary": "#3A4036",
+    "onBrandPrimary": "#FFFFFF",
+    "brandSecondary": "#6C7A63",
+    "onBrandSecondary": "#FFFFFF",
+    "brandTertiary": "#E6EBE1",
+    "onBrandTertiary": "#3A4036",
+    "success": "#739E82",
+    "onSuccess": "#FFFFFF",
+    "warning": "#D98359",
+    "onWarning": "#FFFFFF",
+    "info": "#D4A373",
+    "onInfo": "#FFFFFF",
+    "error": "#C96A62",
+    "onError": "#FFFFFF",
+    "border": "#E5E5E5",
+    "borderStrong": "#CCCCCC",
+    "divider": "#F0F0EE"
+  },
+  "typography": {
+    "displayFontFamily": "Plus Jakarta Sans",
+    "textFontFamily": "Plus Jakarta Sans",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Handle spacing correctly dont have extra spaces where its not required, handle padding and margin corectly and subtle for buttons and components",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 6,
+    "md": 12,
+    "lg": 20,
+    "pill": 999
+  },
+  "shadow_tier": 1,
+  "navigation": "bottom_tabs",
+  "icon_set": "Phosphor",
+  "glassmorphism": {
+    "enabled": true,
+    "do's": [
+      "Bottom tab bar",
+      "Sticky headers over scrolling content",
+      "Featured daily goal card overlay"
+    ],
+    "dont's": [
+      "Form fields",
+      "Individual meal list rows"
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Accueil",
+      "purpose": "Aperçu de la journée avec progression des macros et liste des repas.",
+      "states": {
+        "loading": "Skeleton des anneaux de progression et des cartes repas.",
+        "empty": "Illustration géométrique avec 'Aucun repas ajouté aujourd'hui' et un bouton CTA 'Ajouter un repas'.",
+        "error": "Message d'erreur de chargement des données avec bouton 'Réessayer'."
+      },
+      "layout": "En-tête collant en verre (Glass) avec la date. Une grande carte principale avec un diagramme circulaire pour les calories restantes. En dessous, 3 barres de progression horizontales pour Protéines (success), Glucides (warning) et Lipides (info). Liste défilante des repas ajoutés aujourd'hui sous forme de cartes avec image et résumé des macros."
+    },
+    {
+      "name": "Calculatrice",
+      "purpose": "Saisie manuelle des aliments et de leurs valeurs nutritionnelles.",
+      "states": {
+        "loading": "Spinner de chargement.",
+        "empty": "Formulaire vierge prêt à être rempli.",
+        "error": "Message de validation si des champs sont manquants."
+      },
+      "layout": "Mise en page simple colonne. Champs de saisie volumineux (titre au-dessus du champ) pour Nom, Kcal, Protéines, Glucides, Lipides. Le bouton 'Ajouter au journal' est collant (sticky) en bas de l'écran avec une zone de sécurité."
+    },
+    {
+      "name": "Photo",
+      "purpose": "Analyse d'un repas par IA (Gemini) via l'appareil photo.",
+      "states": {
+        "loading": "Animation de scan sur l'image avec texte 'Analyse par IA en cours...'",
+        "empty": "Aperçu de la caméra ou invite à télécharger une image.",
+        "error": "Message 'Impossible d'analyser l'image' avec bouton 'Réessayer'."
+      },
+      "layout": "Zone héroïque en haut affichant l'image sélectionnée ou l'aperçu caméra. En dessous, une feuille (bottom sheet) qui s'ouvre avec les résultats de l'IA : Nom estimé et répartition des macros sous forme de puces (chips) brandTertiary. Grand CTA 'Ajouter aux macros'."
+    },
+    {
+      "name": "Calendrier",
+      "purpose": "Rétrospective mensuelle et historique des macros.",
+      "states": {
+        "loading": "Grille de calendrier en skeleton.",
+        "empty": "Pas de données pour les mois précédents.",
+        "error": "Erreur de chargement de l'historique."
+      },
+      "layout": "Vue calendrier plein écran avec des petits anneaux ou points de couleur sous chaque jour indiquant si l'objectif a été atteint. Au clic sur un jour, un bottom-sheet (ou carte détaillée) apparaît pour montrer les macros de cette journée spécifique."
+    },
+    {
+      "name": "Compte",
+      "purpose": "Gestion du profil utilisateur, paramètres et calcul automatique du BMR/TDEE.",
+      "states": {
+        "loading": "Chargement du profil.",
+        "empty": "Formulaire de profil initial non rempli.",
+        "error": "Erreur de sauvegarde du profil."
+      },
+      "layout": "Formulaire de profil en liste avec champs pour sexe, taille, poids, âge, niveau d'activité et objectif. En haut, une carte récapitulative mettant en évidence le BMR et l'objectif calorique (TDEE) calculés."
+    }
+  ],
+  "images": {
+    "empty_meals": {
+      "url": "https://images.pexels.com/photos/7897470/pexels-photo-7897470.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Formes géométriques 3D propres illustrant un état vide"
+    },
+    "photo_analysis_hero": {
+      "url": "https://images.pexels.com/photos/3756456/pexels-photo-3756456.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "alt": "Mains tenant un smartphone prenant une photo d'un plat"
+    },
+    "meal_placeholder": {
+      "url": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzF8MHwxfHNlYXJjaHwxfHxoZWFsdGh5JTIwbWVhbCUyMGJvd2x8ZW58MHx8fHwxNzg3NjA2MDI4fDA&ixlib=rb-4.1.0&q=85",
+      "alt": "Bol de salade saine et légumes"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Use Space Grotesk (or a similar monospace font) specifically for all numeric values (Calories, macros, dates) to give it a precise, tracking-app feel, while using Plus Jakarta Sans for all other UI text.",
+    "The progress rings and bars on the Home screen must use the semantic colors assigned: success (Sage Green) for Protein, warning (Terracotta) for Carbs, info (Ochre) for Fats.",
+    "Implement a bottom tab navigation with 5 tabs corresponding to the 5 screens.",
+    "For the Photo screen, ensure a sleek loading animation during the Gemini AI analysis phase, and present the result in a clean, floating bottom sheet over the image.",
+    "Ensure all primary call-to-action (CTA) buttons (like 'Ajouter au journal') are sticky at the bottom of the screen using safe-area constraints, floating above scrollable content."
+  ]
+}

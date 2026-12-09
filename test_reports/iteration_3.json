@@ -1,0 +1,50 @@
+{
+  "summary": "Apple Sign-In backend coverage complete. 37/38 pytest tests pass across test_apple_auth.py (new), test_auth.py, test_onboarding.py. Verified: (1) APPLE_AUDIENCES env contains both 'com.emergent.macrotracker.mnmmb1' and 'host.exp.Exponent'; (2) POST /api/auth/apple returns 422 for missing identity_token, 401 for garbage/HS256/random-RS256-key tokens with French error messages; (3) apple_sub unique+sparse index and email unique+sparse index both exist on users collection; (4) seeded apple_sub user + session works with GET /api/auth/me returning Bearer-authenticated user; (5) all 24 existing auth tests + 4 onboarding tests still pass (regression clean). Frontend static verification confirms /app/frontend/app/login.tsx line 94-95 gates Apple button with Platform.OS === 'ios' && appleReady and testID='login-apple-wrap'; /app/frontend/src/auth.tsx line 184-191 exposes signInWithApple which calls api.appleAuth (POST /api/auth/apple) and stores returned session_token via tokenStore.set + setInMemoryToken. ONE REAL BUG FOUND: unique sparse email index still enforces uniqueness on documents where email is explicitly null (sparse only excludes missing fields, not null values) — see rca_of_issue.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "POST /api/auth/apple",
+        "issue": "Two Apple sign-ins without email will collide on unique email index. server.py:317-320 always inserts 'email': email (which can be None from claims.get('email') or payload.email). MongoDB 'sparse' indexes DO include documents where the field is present but set to null — only missing keys are excluded. Reproducer: test_null_email_apple_users_coexist fails with E11000 duplicate key error collection: test_database.users index: email_1 dup key: { email: null }. Fix: either omit the 'email' field entirely when None in the insert doc, or replace the sparse index with a partialFilterExpression: {email: {$type: 'string'}}.",
+        "priority": "HIGH"
+      }
+    ],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_apple_auth.py",
+    "/app/backend/tests/test_auth.py",
+    "/app/backend/tests/test_onboarding.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Fix null-email collision: in server.py /api/auth/apple handler, build the insert dict without the 'email' key when email is None, e.g. `doc = {...}; if email: doc['email'] = email; await db.users.insert_one(doc)`. Alternatively drop the sparse index and recreate as partialFilterExpression: {email: {$type: 'string'}}.",
+    "After the fix, rerun pytest /app/backend/tests/test_apple_auth.py::TestSeededAppleUser::test_null_email_apple_users_coexist to confirm."
+  ],
+  "critical_code_review_comments": [
+    "server.py:275-290 apple_auth correctly validates RS256 signature with algorithms=['RS256'] (no algo confusion), audience against APPLE_AUDIENCES list, and issuer 'https://appleid.apple.com'. Good defense in depth.",
+    "server.py:232-244 _get_apple_jwks caches Apple keys for 1h and force-refreshes once on kid miss — handles Apple key rotation cleanly.",
+    "server.py:299-326 upsert logic prefers apple_sub as primary key, falls back to email match to merge Google+Apple accounts with same email. Correct.",
+    "server.py:611-613 email index is created as unique+sparse but note: sparse indexes still index documents with null field values — see backend_issues.critical.",
+    "Startup drops legacy non-sparse email index (server.py:601-610) so upgrade path works.",
+    "/app/frontend/app/login.tsx correctly platform-gates AppleAuthenticationButton behind Platform.OS === 'ios' && appleReady (result of isAvailableAsync).",
+    "/app/frontend/src/auth.tsx signInWithApple stores session_token via tokenStore.set + setInMemoryToken and refreshes profile — same pattern as Google flow."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_apple_auth.py (new)"
+  ],
+  "success_rate": {
+    "backend": "97.4% (37/38) — 1 real bug",
+    "frontend": "N/A (static inspection only — Apple Sign-In requires real iOS device)"
+  },
+  "seed_data_creation": "TEST_-prefixed users + sessions inserted directly in MongoDB and cleaned up in try/finally. No residual test data.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run: pytest /app/backend/tests/ -v --junitxml=/app/test_reports/pytest/pytest_results.xml. The single failing test test_null_email_apple_users_coexist reflects a real production bug: sparse unique email index still collides on explicit null values. After main agent fixes it (either omit email key when None in Apple insert, or convert index to partialFilterExpression), rerun that test. Real Apple identity_token cannot be minted in CI; validation & wrong-key rejection paths are the only automatable Apple coverage.",
+  "rca_of_issue": "MongoDB unique+sparse index on 'email' allows documents where the 'email' field is ABSENT, but still enforces uniqueness on documents where 'email' is PRESENT with value null. In the current Apple sign-in handler (server.py:317-326), the insert always sets 'email': email, and email can be None (when claims.get('email') is None AND payload.email is None — Apple only returns email on the very first sign-in). Consequently the SECOND Apple user without an email fails with DuplicateKeyError E11000 on email_1. Reproduction: insert two docs {'email': None, ...} directly — the second one raises. Mitigation options: (a) build the insert doc conditionally: `doc = {'user_id':..., 'apple_sub':..., ...}; if email: doc['email'] = email` (simplest, no schema migration); (b) drop email_1 and recreate with partialFilterExpression: {email: {$type: 'string'}} which truly excludes non-string values from the index."
+}
